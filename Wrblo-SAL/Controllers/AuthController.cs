@@ -23,6 +23,36 @@ public sealed class AuthController(IUserManager userManager) : ControllerBase
     }
 
     [AllowAnonymous]
+    [HttpPost("verify-email")]
+    public async Task<IActionResult> VerifyEmail(
+        EmailVerificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await userManager.VerifyEmailAsync(request, cancellationToken);
+        return ToActionResult(response);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("verify-otp")]
+    public async Task<IActionResult> VerifyOtp(
+        EmailVerificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await userManager.VerifyEmailAsync(request, cancellationToken);
+        return ToActionResult(response);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("resend-verification")]
+    public async Task<IActionResult> ResendVerification(
+        ResendVerificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await userManager.ResendVerificationCodeAsync(request, cancellationToken);
+        return ToActionResult(response);
+    }
+
+    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login(
         LoginRequest request,

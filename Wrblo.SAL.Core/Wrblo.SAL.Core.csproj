@@ -16,7 +16,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Wrblo.SAL.Shared\Wrblo.SAL.Shared.csproj" />
-    <ProjectReference Include="..\Wrblo.SAL.Test\Wrblo.SAL.Test.csproj" />
   </ItemGroup>
 
 </Project>

@@ -16,6 +16,8 @@ public class ApplicationUser : IdentityUser, IAuditedEntity, ISoftDelete
     public string? PostalCode { get; set; }
     public string? RefreshToken { get; set; }
     public bool IsEmailVerified { get; set; }
+    public string? EmailVerificationCodeHash { get; set; }
+    public DateTime? EmailVerificationCodeExpiresAt { get; set; }
     public DateTime? RefreshTokenExpiryTime { get; set; }
     public string? Token { get; set; }
     // Soft-delete

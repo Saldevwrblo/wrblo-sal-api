@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Wrblo.SAL.Core.Implementation.Repositories;
@@ -10,57 +11,76 @@ using Wrblo.SAL.Shared.Entities;
 
 namespace Wrblo.SAL.Core.Implementation.Services;
 
-public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
+public sealed class JwtTokenService(
+    IOptions<JwtOptions> options,
+    ILogger<JwtTokenService> logger) : IJwtTokenService
 {
     private readonly JwtOptions _options = options.Value;
+    private readonly ILogger<JwtTokenService> _logger = logger;
 
     public TokenPair CreateTokens(ApplicationUser user)
     {
-        ValidateOptions();
-
-        var now = DateTime.UtcNow;
-        var accessTokenExpiresAt = now.AddMinutes(_options.AccessTokenMinutes);
-        var refreshTokenExpiresAt = now.AddDays(_options.RefreshTokenDays);
-        var claims = new[]
+        try
         {
-            new Claim(JwtRegisteredClaimNames.Sub, user.Id),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.NameIdentifier, user.Id),
-            new Claim(ClaimTypes.Name, user.UserName ?? user.Email ?? user.Id),
-            new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
-            new Claim(ClaimTypes.Role, user.Role.ToString())
-        };
+            ValidateOptions();
 
-        var signingCredentials = new SigningCredentials(
-            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key)),
-            SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: _options.Issuer,
-            audience: _options.Audience,
-            claims: claims,
-            notBefore: now,
-            expires: accessTokenExpiresAt,
-            signingCredentials: signingCredentials);
-        var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
-        var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
-
-        return new TokenPair(
-            new LoginResponse
+            var now = DateTime.UtcNow;
+            var accessTokenExpiresAt = now.AddMinutes(_options.AccessTokenMinutes);
+            var refreshTokenExpiresAt = now.AddDays(_options.RefreshTokenDays);
+            var claims = new[]
             {
-                AccessToken = accessToken,
-                AccessTokenExpiresAt = accessTokenExpiresAt,
-                RefreshToken = refreshToken,
-                RefreshTokenExpiresAt = refreshTokenExpiresAt,
-                Username = user.UserName ?? user.Email ?? string.Empty,
-                Role = user.Role.ToString()
-            },
-            HashRefreshToken(refreshToken));
+                new Claim(JwtRegisteredClaimNames.Sub, user.Id),
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new Claim(ClaimTypes.NameIdentifier, user.Id),
+                new Claim(ClaimTypes.Name, user.UserName ?? user.Email ?? user.Id),
+                new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
+                new Claim(ClaimTypes.Role, user.Role.ToString())
+            };
+
+            var signingCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key)),
+                SecurityAlgorithms.HmacSha256);
+            var token = new JwtSecurityToken(
+                issuer: _options.Issuer,
+                audience: _options.Audience,
+                claims: claims,
+                notBefore: now,
+                expires: accessTokenExpiresAt,
+                signingCredentials: signingCredentials);
+            var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+            var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+            return new TokenPair(
+                new LoginResponse
+                {
+                    AccessToken = accessToken,
+                    AccessTokenExpiresAt = accessTokenExpiresAt,
+                    RefreshToken = refreshToken,
+                    RefreshTokenExpiresAt = refreshTokenExpiresAt,
+                    Username = user.UserName ?? user.Email ?? string.Empty,
+                    Role = user.Role.ToString()
+                },
+                HashRefreshToken(refreshToken));
+        }
+        catch (System.Exception exception)
+        {
+            _logger.LogError(exception, "Failed to create JWT tokens.");
+            throw;
+        }
     }
 
     public string HashRefreshToken(string refreshToken)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken));
-        return Convert.ToHexString(hash);
+        try
+        {
+            var hash = SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken));
+            return Convert.ToHexString(hash);
+        }
+        catch (System.Exception exception)
+        {
+            _logger.LogError(exception, "Failed to hash a refresh token.");
+            throw;
+        }
     }
 
     private void ValidateOptions()
