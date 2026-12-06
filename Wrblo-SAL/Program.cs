@@ -9,6 +9,7 @@ using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using Wrblo.SAL.Core.Context;
 using Wrblo.SAL.Core.Handler;
+using Wrblo.SAL.Core.Implementation.Payment;
 using Wrblo.SAL.Shared.Entities;
 using Wrblo.SAL.Shared.ViewModels;
 using Wrblo.SAL.Core.Implementation.Repositories;
@@ -64,9 +65,21 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<GoogleOptions>(builder.Configuration.GetSection("Google"));
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.Configure<PaymentProviderOptions>(builder.Configuration.GetSection("PaymentProviders"));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserManager, UserManager>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
+builder.Services.AddScoped<IDonationRepository, DonationRepository>();
+builder.Services.AddScoped<IDonationTransactionService, DonationTransactionService>();
+builder.Services.AddHttpClient<StripePaymentProvider>()
+    .ConfigureHttpClient(client =>
+    {
+        client.BaseAddress = new Uri("https://api.stripe.com/");
+        client.Timeout = TimeSpan.FromSeconds(30);
+    });
+builder.Services.AddScoped(sp => sp.GetRequiredService<StripePaymentProvider>() as IPaymentProvider);
+builder.Services.AddScoped<IPaymentProviderFactory, PaymentProviderFactory>();
 builder.Services.AddHttpClient<IEmailService, EmailService>(client =>
 {
     client.BaseAddress = new Uri("https://api.resend.com/");

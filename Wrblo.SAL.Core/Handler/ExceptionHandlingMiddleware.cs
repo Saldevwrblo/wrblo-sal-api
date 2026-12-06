@@ -61,13 +61,13 @@ public class ExceptionHandlingMiddleware
             case SqlException sqlEx:
                 statusCode = StatusCodes.Status500InternalServerError;
                 message = "A database error occurred.";
-                errorCode = ApiResponseCode.Error;
+                errorCode = ApiResponseCode.InternalServerError;
                 break;
-
+                 
             default:
                 statusCode = StatusCodes.Status500InternalServerError;
                 message = "An unexpected error occurred.";
-                errorCode = ApiResponseCode.Error;
+                errorCode = ApiResponseCode.InternalServerError;
                 break;
         }
 

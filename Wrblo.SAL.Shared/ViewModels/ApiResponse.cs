@@ -4,7 +4,7 @@ public static class ApiResponseCode
 {
     public const int NotFound = 404;
     public const int BadRequest = 400;
-    public const int Error = 500;
+    public const int InternalServerError = 500;
     public const int Success = 200;
     public const int Created = 201;
     public const int Unauthorized = 401;
@@ -26,7 +26,7 @@ public class ApiResponse<T>
     public static ApiResponse<T> Created(T data, string? message = null) =>
         new() { Code = ApiResponseCode.Created, Data = data, Message = message, HasErrors = false };
 
-    public static ApiResponse<T> Fail(string message, int errorCode = ApiResponseCode.Error) =>
+    public static ApiResponse<T> Fail(string message, int errorCode = ApiResponseCode.InternalServerError) =>
         new() { Code = errorCode, Message = message, HasErrors = true };
 
     public static ApiResponse<T> NotFound(string message) =>
