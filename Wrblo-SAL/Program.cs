@@ -1,19 +1,20 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Web;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using Wrblo.SAL.Core.Context;
 using Wrblo.SAL.Core.Handler;
 using Wrblo.SAL.Core.Implementation.Payment;
-using Wrblo.SAL.Shared.Entities;
-using Wrblo.SAL.Shared.ViewModels;
 using Wrblo.SAL.Core.Implementation.Repositories;
 using Wrblo.SAL.Core.Implementation.Services;
+using Wrblo.SAL.Shared.Entities;
+using Wrblo.SAL.Shared.ViewModels;
 
 var builder = WebApplication.CreateBuilder(args);
 var platformPort = Environment.GetEnvironmentVariable("PORT");
@@ -145,7 +146,17 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (enableApiReference)
 {
